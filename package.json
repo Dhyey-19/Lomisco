@@ -1,0 +1,19 @@
+{
+  "name": "lomisco",
+  "version": "1.0.0",
+  "description": "Lomisco - Local Web App with React, Express, and Local SQLite",
+  "main": "server/src/index.js",
+  "scripts": {
+    "install:all": "npm install && npm install --prefix server && npm install --prefix client",
+    "server": "npm run dev --prefix server",
+    "client": "npm run dev --prefix client",
+    "dev": "concurrently -n \"SERVER,CLIENT\" -c \"blue,magenta\" \"npm run server\" \"npm run client\"",
+    "start": "node server/src/index.js"
+  },
+  "keywords": ["lomisco", "react", "express", "sqlite", "dashboard"],
+  "author": "Lomisco Team",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
