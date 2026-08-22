@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, FolderPlus, Sparkles } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
+import SearchableSelect from './SearchableSelect';
 
 export default function QuickActionModal({ isOpen, onClose, onProjectCreated }) {
   const { token } = useAuth();
@@ -84,11 +85,12 @@ export default function QuickActionModal({ isOpen, onClose, onProjectCreated }) 
               width: '36px',
               height: '36px',
               borderRadius: '10px',
-              background: 'var(--accent-gradient)',
+              background: 'var(--accent-primary)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#fff'
+              color: '#fff',
+              boxShadow: '0 2px 6px rgba(37, 99, 235, 0.25)',
             }}>
               <FolderPlus size={18} />
             </div>
@@ -123,18 +125,18 @@ export default function QuickActionModal({ isOpen, onClose, onProjectCreated }) 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
             <div className="input-group">
               <label className="input-label">Category</label>
-              <select
-                className="input-field"
+              <SearchableSelect
                 value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                style={{ appearance: 'none', background: 'var(--bg-input)' }}
-              >
-                <option value="Frontend">Frontend</option>
-                <option value="Backend">Backend</option>
-                <option value="Infrastructure">Infrastructure</option>
-                <option value="Security">Security</option>
-                <option value="Mobile">Mobile</option>
-              </select>
+                onChange={setCategory}
+                options={[
+                  { value: 'Frontend', label: 'Frontend' },
+                  { value: 'Backend', label: 'Backend' },
+                  { value: 'Infrastructure', label: 'Infrastructure' },
+                  { value: 'Security', label: 'Security' },
+                  { value: 'Mobile', label: 'Mobile' }
+                ]}
+                placeholder="-- Type or Select Category --"
+              />
             </div>
 
             <div className="input-group">

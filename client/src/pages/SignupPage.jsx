@@ -89,42 +89,40 @@ export default function SignupPage({ onNavigateToLogin }) {
 
   return (
     <div className="auth-page-container">
-      <div className="auth-bg-blob-1" />
-      <div className="auth-bg-blob-2" />
-
       <div 
         className="glass-panel animate-fade-in" 
         style={{
           width: '100%',
-          maxWidth: '500px',
+          maxWidth: '480px',
           borderRadius: 'var(--radius-lg)',
           padding: '36px 32px',
           position: 'relative',
           zIndex: 10,
-          boxShadow: '0 12px 36px rgba(15, 23, 42, 0.08)',
+          boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04)',
           border: '1px solid #e2e8f0',
+          background: '#ffffff',
         }}
       >
         <div style={{ textAlign: 'center', marginBottom: '24px' }}>
           <div style={{
-            width: '52px',
-            height: '52px',
-            borderRadius: '16px',
-            background: 'var(--accent-gradient)',
+            width: '48px',
+            height: '48px',
+            borderRadius: '12px',
+            background: 'var(--accent-primary)',
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
             color: '#fff',
             marginBottom: '12px',
-            boxShadow: '0 8px 24px var(--accent-glow)',
+            boxShadow: '0 2px 8px rgba(37, 99, 235, 0.25)',
           }}>
-            <Zap size={28} fill="#ffffff" />
+            <Zap size={24} fill="#ffffff" />
           </div>
 
-          <h2 style={{ fontSize: '1.75rem', fontWeight: 800, letterSpacing: '-0.03em', color: 'var(--text-primary)' }}>
+          <h2 style={{ fontSize: '1.65rem', fontWeight: 800, letterSpacing: '-0.03em', color: 'var(--text-primary)' }}>
             Create Your Lomisco Account
           </h2>
-          <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
+          <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
             Instant setup with local SQLite engine
           </p>
         </div>

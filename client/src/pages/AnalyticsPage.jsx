@@ -50,28 +50,28 @@ export default function AnalyticsPage({ chartData = [] }) {
                 <span>/api/auth/login</span>
                 <span style={{ fontWeight: 600, color: '#34d399' }}>12ms (bcrypt hash)</span>
               </div>
-              <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.06)', borderRadius: '4px', overflow: 'hidden' }}>
-                <div style={{ width: '45%', height: '100%', background: 'var(--accent-gradient)' }} />
+              <div style={{ width: '100%', height: '6px', background: '#e2e8f0', borderRadius: '4px', overflow: 'hidden' }}>
+                <div style={{ width: '45%', height: '100%', background: '#2563eb' }} />
               </div>
             </div>
 
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', marginBottom: '4px' }}>
                 <span>/api/dashboard/stats</span>
-                <span style={{ fontWeight: 600, color: '#34d399' }}>1.4ms (SQLite sync)</span>
+                <span style={{ fontWeight: 600, color: '#059669' }}>1.4ms (SQLite sync)</span>
               </div>
-              <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.06)', borderRadius: '4px', overflow: 'hidden' }}>
-                <div style={{ width: '15%', height: '100%', background: 'var(--accent-cyan-gradient)' }} />
+              <div style={{ width: '100%', height: '6px', background: '#e2e8f0', borderRadius: '4px', overflow: 'hidden' }}>
+                <div style={{ width: '15%', height: '100%', background: '#0284c7' }} />
               </div>
             </div>
 
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', marginBottom: '4px' }}>
                 <span>/api/auth/me (Session Check)</span>
-                <span style={{ fontWeight: 600, color: '#34d399' }}>0.8ms</span>
+                <span style={{ fontWeight: 600, color: '#059669' }}>0.8ms</span>
               </div>
-              <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.06)', borderRadius: '4px', overflow: 'hidden' }}>
-                <div style={{ width: '10%', height: '100%', background: 'var(--accent-emerald-gradient)' }} />
+              <div style={{ width: '100%', height: '6px', background: '#e2e8f0', borderRadius: '4px', overflow: 'hidden' }}>
+                <div style={{ width: '10%', height: '100%', background: '#059669' }} />
               </div>
             </div>
           </div>

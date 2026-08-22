@@ -66,7 +66,7 @@ export default function ProjectList({ projects = [], onOpenNewProjectModal }) {
           >
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                <span className="badge badge-purple" style={{ fontSize: '0.7rem' }}>
+                <span className="badge badge-slate" style={{ fontSize: '0.7rem' }}>
                   {proj.category}
                 </span>
                 {getStatusBadge(proj.status)}
@@ -83,11 +83,11 @@ export default function ProjectList({ projects = [], onOpenNewProjectModal }) {
                 <span style={{ color: 'var(--text-muted)' }}>Progress</span>
                 <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{proj.progress}%</span>
               </div>
-              <div style={{ width: '100%', height: '6px', background: 'rgba(255, 255, 255, 0.08)', borderRadius: 'var(--radius-full)', overflow: 'hidden' }}>
+              <div style={{ width: '100%', height: '6px', background: '#e2e8f0', borderRadius: 'var(--radius-full)', overflow: 'hidden' }}>
                 <div style={{
                   width: `${proj.progress}%`,
                   height: '100%',
-                  background: proj.progress === 100 ? 'var(--accent-emerald-gradient)' : 'var(--accent-gradient)',
+                  background: proj.progress === 100 ? '#059669' : 'var(--accent-primary)',
                   borderRadius: 'var(--radius-full)',
                   transition: 'width 0.5s ease',
                 }} />

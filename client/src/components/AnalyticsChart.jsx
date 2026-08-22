@@ -117,13 +117,8 @@ export default function AnalyticsChart({ chartData = [] }) {
         >
           <defs>
             <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#6366f1" stopOpacity="0.45" />
-              <stop offset="100%" stopColor="#6366f1" stopOpacity="0.0" />
-            </linearGradient>
-            <linearGradient id="strokeGradient" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#6366f1" />
-              <stop offset="50%" stopColor="#8b5cf6" />
-              <stop offset="100%" stopColor="#ec4899" />
+              <stop offset="0%" stopColor="#2563eb" stopOpacity="0.14" />
+              <stop offset="100%" stopColor="#2563eb" stopOpacity="0.0" />
             </linearGradient>
           </defs>
 
@@ -137,7 +132,7 @@ export default function AnalyticsChart({ chartData = [] }) {
                 y1={y}
                 x2={chartWidth - paddingX}
                 y2={y}
-                stroke="var(--border-subtle)"
+                stroke="#e2e8f0"
                 strokeDasharray="4 4"
                 strokeWidth="1"
               />
@@ -151,8 +146,8 @@ export default function AnalyticsChart({ chartData = [] }) {
           <path
             d={pathD}
             fill="none"
-            stroke="url(#strokeGradient)"
-            strokeWidth="3.5"
+            stroke="#2563eb"
+            strokeWidth="2.5"
             strokeLinecap="round"
           />
 
@@ -165,11 +160,11 @@ export default function AnalyticsChart({ chartData = [] }) {
                 <circle
                   cx={point.x}
                   cy={point.y}
-                  r={isHovered ? 7 : 4.5}
-                  fill={isHovered ? '#ec4899' : '#6366f1'}
+                  r={isHovered ? 6 : 4}
+                  fill={isHovered ? '#1d4ed8' : '#2563eb'}
                   stroke="#ffffff"
                   strokeWidth={isHovered ? 2.5 : 1.5}
-                  style={{ transition: 'all 0.2s ease', cursor: 'pointer' }}
+                  style={{ transition: 'all 0.15s ease', cursor: 'pointer' }}
                   onMouseEnter={() => setHoveredPoint(point)}
                   onMouseLeave={() => setHoveredPoint(null)}
                 />

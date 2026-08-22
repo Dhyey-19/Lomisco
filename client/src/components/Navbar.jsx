@@ -9,16 +9,17 @@ import {
   User, 
   Settings, 
   LogOut,
-  Sparkles
+  Sparkles,
+  Database
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function Navbar({ 
   activeTab, 
+  setActiveTab,
   setIsMobileOpen, 
   notifications = [], 
   onMarkNotificationRead,
-  onOpenNewProjectModal,
   onOpenProfileModal,
   isMobileScreen
 }) {
@@ -49,11 +50,11 @@ export default function Navbar({
   const getPageTitle = () => {
     switch (activeTab) {
       case 'dashboard': return 'Dashboard';
-      case 'masters': return 'Master Tables';
+      case 'masters': return 'Masters';
+      case 'transactions': return 'Transactions';
+      case 'invoices': return 'Commercial Invoices';
+      case 'packing_lists': return 'Packing Lists';
       case 'bill_of_lading': return 'Bills of Lading';
-      case 'analytics': return 'Analytics';
-      case 'projects': return 'Projects';
-      case 'activity': return 'Audit Logs';
       case 'team': return 'Team';
       case 'settings': return 'Settings';
       default: return 'Lomisco';
@@ -148,18 +149,8 @@ export default function Navbar({
         </div>
       )}
 
-      {/* Right section: Quick action + Notifications + User profile */}
+      {/* Right section: Notifications + User profile */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-        {/* Quick New Project Button */}
-        <button
-          onClick={onOpenNewProjectModal}
-          className="btn-primary"
-          style={{ padding: isMobileScreen ? '6px 10px' : '7px 14px', fontSize: '0.8rem' }}
-        >
-          <Plus size={15} />
-          {!isMobileScreen && <span>New Task</span>}
-        </button>
-
         {/* Notifications Bell Dropdown */}
         <div style={{ position: 'relative' }} ref={notifRef}>
           <button

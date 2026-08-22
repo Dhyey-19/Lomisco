@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Plus, Edit, Sparkles, Check, Database } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
+import SearchableSelect from './SearchableSelect';
 
 export default function MasterTableFormModal({ 
   isOpen, 
@@ -16,15 +17,32 @@ export default function MasterTableFormModal({
 
   const [formData, setFormData] = useState({});
   const [submitting, setSubmitting] = useState(false);
+  const [localLookups, setLocalLookups] = useState(lookups);
+
+  // Keep localLookups synced or fetch if empty
+  useEffect(() => {
+    if (lookups && Object.keys(lookups).length > 0) {
+      setLocalLookups(lookups);
+    } else if (isOpen && token) {
+      fetch('/api/masters/lookups', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      })
+        .then(r => r.json())
+        .then(d => { if (d.success) setLocalLookups(d.data); })
+        .catch(err => console.error('Failed to fetch modal lookups', err));
+    }
+  }, [lookups, isOpen, token]);
 
   useEffect(() => {
+    if (!isOpen) return;
+
     if (editingRecord) {
       setFormData({ ...editingRecord });
     } else {
       // Default initial states based on table
       if (tableKey === 'account_ledgers') {
         setFormData({
-          group_name: lookups.accountGroups?.[0]?.group_name || 'Sundry Debtors',
+          group_name: localLookups.accountGroups?.[0]?.group_name || 'Consignee / Buyer',
           name: '',
           address: '',
           country: '',
@@ -35,11 +53,17 @@ export default function MasterTableFormModal({
           opening_balance: 0,
           closing_balance: 0
         });
+      } else if (tableKey === 'item_groups') {
+        setFormData({
+          group_name: '',
+          description: ''
+        });
       } else if (tableKey === 'item_masters') {
         setFormData({
           item_name: '',
+          item_group: localLookups.itemGroups?.[0]?.group_name || 'Grains & Pulses',
           packing: '',
-          brand_name: lookups.brands?.[0]?.brand_name || '',
+          brand_name: localLookups.brands?.[0]?.brand_name || '',
           rate: 0
         });
       } else if (tableKey === 'port_countries') {
@@ -56,7 +80,7 @@ export default function MasterTableFormModal({
         setFormData({});
       }
     }
-  }, [editingRecord, tableKey, lookups, isOpen]);
+  }, [editingRecord, tableKey, isOpen]);
 
   if (!isOpen) return null;
 
@@ -107,7 +131,7 @@ export default function MasterTableFormModal({
             <input
               type="text"
               className="input-field"
-              placeholder="e.g. Sundry Debtors, Freight Forwarders"
+              placeholder="e.g. Consignee / Buyer, Sundry Debtors, Freight Forwarders"
               value={formData.group_name || ''}
               onChange={(e) => handleChange('group_name', e.target.value)}
               required
@@ -121,17 +145,16 @@ export default function MasterTableFormModal({
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
               <div className="input-group">
                 <label className="input-label">Account Group *</label>
-                <select
-                  className="input-field"
+                <SearchableSelect
                   value={formData.group_name || ''}
-                  onChange={(e) => handleChange('group_name', e.target.value)}
+                  onChange={(val) => handleChange('group_name', val)}
+                  options={(localLookups.accountGroups || []).map(g => ({
+                    value: g.group_name || g,
+                    label: g.group_name || g
+                  }))}
+                  placeholder="-- Type or Select Group --"
                   required
-                >
-                  <option value="">-- Select Group --</option>
-                  {(lookups.accountGroups || []).map(g => (
-                    <option key={g.id} value={g.group_name}>{g.group_name}</option>
-                  ))}
-                </select>
+                />
               </div>
 
               <div className="input-group">
@@ -302,39 +325,83 @@ export default function MasterTableFormModal({
           </div>
         );
 
+      case 'item_groups':
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div className="input-group" style={{ marginBottom: 0 }}>
+              <label className="input-label">Item Group Name *</label>
+              <input
+                type="text"
+                className="input-field"
+                placeholder="e.g. Grains & Pulses, Spices, Oils & Oilseeds"
+                value={formData.group_name || ''}
+                onChange={(e) => handleChange('group_name', e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="input-group" style={{ marginBottom: 0 }}>
+              <label className="input-label">Description / Category Notes</label>
+              <input
+                type="text"
+                className="input-field"
+                placeholder="e.g. Agricultural commodities, food grains, and pulses"
+                value={formData.description || ''}
+                onChange={(e) => handleChange('description', e.target.value)}
+              />
+            </div>
+          </div>
+        );
+
       case 'item_masters':
         return (
-          <>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            {/* 1. Item Name */}
+            <div className="input-group" style={{ marginBottom: 0 }}>
+              <label className="input-label">Item / Product Name *</label>
+              <input
+                type="text"
+                className="input-field"
+                placeholder="e.g. 1121 Steam Basmati Rice"
+                value={formData.item_name || ''}
+                onChange={(e) => handleChange('item_name', e.target.value)}
+                required
+              />
+            </div>
+
+            {/* 2. Below Item Name: Item Group & Brand Name */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-              <div className="input-group">
-                <label className="input-label">Item / Product Name *</label>
-                <input
-                  type="text"
-                  className="input-field"
-                  placeholder="e.g. 1121 Steam Basmati Rice"
-                  value={formData.item_name || ''}
-                  onChange={(e) => handleChange('item_name', e.target.value)}
+              <div className="input-group" style={{ marginBottom: 0 }}>
+                <label className="input-label">Item Group *</label>
+                <SearchableSelect
+                  value={formData.item_group || ''}
+                  onChange={(val) => handleChange('item_group', val)}
+                  options={(localLookups.itemGroups || []).map(g => ({
+                    value: g.group_name || g,
+                    label: g.group_name || g
+                  }))}
+                  placeholder="-- Type or Select Group --"
                   required
                 />
               </div>
 
-              <div className="input-group">
+              <div className="input-group" style={{ marginBottom: 0 }}>
                 <label className="input-label">Brand Name</label>
-                <select
-                  className="input-field"
+                <SearchableSelect
                   value={formData.brand_name || ''}
-                  onChange={(e) => handleChange('brand_name', e.target.value)}
-                >
-                  <option value="">-- Select Brand --</option>
-                  {(lookups.brands || []).map(b => (
-                    <option key={b.id} value={b.brand_name}>{b.brand_name}</option>
-                  ))}
-                </select>
+                  onChange={(val) => handleChange('brand_name', val)}
+                  options={(localLookups.brands || []).map(b => ({
+                    value: b.brand_name || b,
+                    label: b.brand_name || b
+                  }))}
+                  placeholder="-- Type or Select Brand --"
+                />
               </div>
             </div>
 
+            {/* 3. Packing Specification & Rate */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-              <div className="input-group">
+              <div className="input-group" style={{ marginBottom: 0 }}>
                 <label className="input-label">Packing Specification</label>
                 <input
                   type="text"
@@ -345,7 +412,7 @@ export default function MasterTableFormModal({
                 />
               </div>
 
-              <div className="input-group">
+              <div className="input-group" style={{ marginBottom: 0 }}>
                 <label className="input-label">Rate / Unit Price</label>
                 <input
                   type="number"
@@ -357,7 +424,7 @@ export default function MasterTableFormModal({
                 />
               </div>
             </div>
-          </>
+          </div>
         );
 
       case 'containers':
@@ -386,6 +453,7 @@ export default function MasterTableFormModal({
     switch (tableKey) {
       case 'account_ledgers': return `${prefix} Account Ledger Party`;
       case 'account_groups': return `${prefix} Account Group`;
+      case 'item_groups': return `${prefix} Item Group`;
       case 'shipping_lines': return `${prefix} Shipping Line`;
       case 'port_countries': return `${prefix} Port & Country`;
       case 'brands': return `${prefix} Brand`;
@@ -422,11 +490,12 @@ export default function MasterTableFormModal({
               width: '38px',
               height: '38px',
               borderRadius: '10px',
-              background: 'var(--accent-gradient)',
+              background: 'var(--accent-primary)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#fff'
+              color: '#fff',
+              boxShadow: '0 2px 6px rgba(37, 99, 235, 0.25)',
             }}>
               {editingRecord ? <Edit size={18} /> : <Plus size={18} />}
             </div>

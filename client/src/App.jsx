@@ -5,14 +5,10 @@ import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
 import DashboardPage from './pages/DashboardPage';
 import MasterDataPage from './pages/MasterDataPage';
-import AnalyticsPage from './pages/AnalyticsPage';
-import ProjectsPage from './pages/ProjectsPage';
-import ActivityPage from './pages/ActivityPage';
 import TeamPage from './pages/TeamPage';
 import SettingsPage from './pages/SettingsPage';
 import Navbar from './components/Navbar';
 import SidebarDrawer from './components/SidebarDrawer';
-import QuickActionModal from './components/QuickActionModal';
 import ProfileModal from './components/ProfileModal';
 import { Zap } from 'lucide-react';
 
@@ -22,12 +18,12 @@ export default function App() {
 
   const [authView, setAuthView] = useState('login'); // 'login' | 'signup'
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [activeMasterTable, setActiveMasterTable] = useState('account_ledgers');
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isMobileScreen, setIsMobileScreen] = useState(window.innerWidth <= 768);
 
   // Modals state
-  const [isNewProjectModalOpen, setIsNewProjectModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
   // Dashboard state
@@ -94,11 +90,6 @@ export default function App() {
     }
   };
 
-  // Callback when a project is created
-  const handleProjectCreated = () => {
-    fetchDashboardData();
-  };
-
   // Render initial loading spinner while verifying local session
   if (authLoading) {
     return (
@@ -113,19 +104,19 @@ export default function App() {
         gap: '16px'
       }}>
         <div style={{
-          width: '50px',
-          height: '50px',
-          borderRadius: '16px',
-          background: 'var(--accent-gradient)',
+          width: '48px',
+          height: '48px',
+          borderRadius: '12px',
+          background: 'var(--accent-primary)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          boxShadow: '0 4px 16px var(--accent-glow)',
+          boxShadow: '0 2px 8px rgba(37, 99, 235, 0.25)',
           animation: 'pulseGlow 1.5s infinite ease-in-out'
         }}>
-          <Zap size={28} color="#fff" />
+          <Zap size={26} color="#fff" />
         </div>
-        <span style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+        <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
           Loading Lomisco Workspace...
         </span>
       </div>
@@ -150,25 +141,19 @@ export default function App() {
             dashboardData={dashboardData}
             loading={dataLoading}
             onRefresh={fetchDashboardData}
-            onOpenNewProjectModal={() => setIsNewProjectModalOpen(true)}
             setActiveTab={setActiveTab}
+            setActiveMasterTable={setActiveMasterTable}
           />
         );
       case 'masters':
-        return <MasterDataPage initialTab="account_ledgers" />;
+        return <MasterDataPage initialTab={activeMasterTable} />;
+      case 'transactions':
+      case 'invoices':
+        return <MasterDataPage initialTab="invoices" />;
+      case 'packing_lists':
+        return <MasterDataPage initialTab="packing_lists" />;
       case 'bill_of_lading':
         return <MasterDataPage initialTab="bill_of_ladings" />;
-      case 'analytics':
-        return <AnalyticsPage chartData={dashboardData?.analyticsChart} />;
-      case 'projects':
-        return (
-          <ProjectsPage
-            projects={dashboardData?.projects || []}
-            onOpenNewProjectModal={() => setIsNewProjectModalOpen(true)}
-          />
-        );
-      case 'activity':
-        return <ActivityPage activities={dashboardData?.activities || []} />;
       case 'team':
         return <TeamPage />;
       case 'settings':
@@ -179,8 +164,8 @@ export default function App() {
             dashboardData={dashboardData}
             loading={dataLoading}
             onRefresh={fetchDashboardData}
-            onOpenNewProjectModal={() => setIsNewProjectModalOpen(true)}
             setActiveTab={setActiveTab}
+            setActiveMasterTable={setActiveMasterTable}
           />
         );
     }
@@ -198,6 +183,8 @@ export default function App() {
       <SidebarDrawer
         activeTab={activeTab}
         setActiveTab={setActiveTab}
+        activeMasterTable={activeMasterTable}
+        setActiveMasterTable={setActiveMasterTable}
         isCollapsed={isCollapsed}
         setIsCollapsed={setIsCollapsed}
         isMobileOpen={isMobileOpen}
@@ -218,10 +205,10 @@ export default function App() {
         {/* Top Navbar */}
         <Navbar
           activeTab={activeTab}
+          setActiveTab={setActiveTab}
           setIsMobileOpen={setIsMobileOpen}
           notifications={dashboardData?.notifications || []}
           onMarkNotificationRead={handleMarkNotificationRead}
-          onOpenNewProjectModal={() => setIsNewProjectModalOpen(true)}
           onOpenProfileModal={() => setIsProfileModalOpen(true)}
           isMobileScreen={isMobileScreen}
         />
@@ -238,13 +225,7 @@ export default function App() {
         </main>
       </div>
 
-      {/* Modals */}
-      <QuickActionModal
-        isOpen={isNewProjectModalOpen}
-        onClose={() => setIsNewProjectModalOpen(false)}
-        onProjectCreated={handleProjectCreated}
-      />
-
+      {/* Profile & Account Modal */}
       <ProfileModal
         isOpen={isProfileModalOpen}
         onClose={() => setIsProfileModalOpen(false)}

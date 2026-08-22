@@ -59,64 +59,61 @@ export default function LoginPage({ onNavigateToSignup }) {
 
   return (
     <div className="auth-page-container">
-      {/* Dynamic Animated Blobs */}
-      <div className="auth-bg-blob-1" />
-      <div className="auth-bg-blob-2" />
-
-      {/* Main Glassmorphism Card */}
+      {/* Main Card */}
       <div 
         className="glass-panel animate-fade-in" 
         style={{
           width: '100%',
-          maxWidth: '460px',
+          maxWidth: '440px',
           borderRadius: 'var(--radius-lg)',
           padding: '36px 32px',
           position: 'relative',
           zIndex: 10,
-          boxShadow: '0 12px 36px rgba(15, 23, 42, 0.08)',
+          boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04)',
           border: '1px solid #e2e8f0',
+          background: '#ffffff',
         }}
       >
         {/* Brand & Heading */}
         <div style={{ textAlign: 'center', marginBottom: '28px' }}>
           <div style={{
-            width: '52px',
-            height: '52px',
-            borderRadius: '16px',
-            background: 'var(--accent-gradient)',
+            width: '48px',
+            height: '48px',
+            borderRadius: '12px',
+            background: 'var(--accent-primary)',
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
             color: '#fff',
             marginBottom: '14px',
-            boxShadow: '0 8px 24px var(--accent-glow)',
+            boxShadow: '0 2px 8px rgba(37, 99, 235, 0.25)',
           }}>
-            <Zap size={28} fill="#ffffff" />
+            <Zap size={24} fill="#ffffff" />
           </div>
 
-          <h2 style={{ fontSize: '1.75rem', fontWeight: 800, letterSpacing: '-0.03em', color: 'var(--text-primary)' }}>
+          <h2 style={{ fontSize: '1.65rem', fontWeight: 800, letterSpacing: '-0.03em', color: 'var(--text-primary)' }}>
             Welcome to Lomisco
           </h2>
-          <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
+          <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
             Sign in to access your local database workspace
           </p>
         </div>
 
         {/* Demo Fast-Login Pill */}
         <div style={{
-          background: 'rgba(99, 102, 241, 0.08)',
-          border: '1px solid rgba(99, 102, 241, 0.2)',
+          background: '#f8fafc',
+          border: '1px solid #e2e8f0',
           borderRadius: 'var(--radius-md)',
-          padding: '12px',
-          marginBottom: '24px',
+          padding: '10px 12px',
+          marginBottom: '22px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Sparkles size={16} color="#818cf8" />
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-              Quick test account: <strong style={{ color: 'var(--text-primary)' }}>admin / password123</strong>
+            <Sparkles size={15} color="#2563eb" />
+            <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+              Test credentials: <strong style={{ color: 'var(--text-primary)' }}>admin / password123</strong>
             </span>
           </div>
           <button
@@ -128,14 +125,14 @@ export default function LoginPage({ onNavigateToSignup }) {
               borderRadius: 'var(--radius-sm)',
               color: '#ffffff',
               fontSize: '0.72rem',
-              fontWeight: 700,
+              fontWeight: 600,
               padding: '4px 8px',
               cursor: 'pointer',
               whiteSpace: 'nowrap',
               transition: 'background var(--transition-fast)'
             }}
           >
-            Auto Fill & Sign In
+            Auto Fill
           </button>
         </div>
 

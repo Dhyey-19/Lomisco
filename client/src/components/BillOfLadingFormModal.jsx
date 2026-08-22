@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   X, 
   Plus, 
@@ -9,19 +9,30 @@ import {
   Anchor, 
   Calculator,
   Layers,
-  Sparkles
+  Sparkles,
+  UploadCloud,
+  CheckCircle2,
+  RefreshCw,
+  Edit,
+  ArrowRight,
+  FileCheck
 } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
+import SearchableSelect from './SearchableSelect';
+import LetterOfAuthorityModal from './LetterOfAuthorityModal';
 
 export default function BillOfLadingFormModal({ 
   isOpen, 
   onClose, 
+  editingRecord = null,
+  autoPromptPdf = false,
   lookups = {}, 
   onSaveSuccess 
 }) {
   const { token } = useAuth();
   const { addToast } = useToast();
+  const pdfInputRef = useRef(null);
 
   const [blNo, setBlNo] = useState('');
   const [blDate, setBlDate] = useState(new Date().toISOString().slice(0, 10));
@@ -35,12 +46,42 @@ export default function BillOfLadingFormModal({
   const [vesselNo, setVesselNo] = useState('');
   const [voyageNo, setVoyageNo] = useState('');
   const [status, setStatus] = useState('Confirmed');
+  // Dynamic Container Master & Item Group Lookup Lists
+  const [containerMasterList, setContainerMasterList] = useState(lookups.containers || []);
+  const [itemGroupList, setItemGroupList] = useState(lookups.itemGroups || []);
 
-  // Dynamic Child Containers Table (Table 8.1)
+  // Fetch or sync containers master & item groups on open
+  useEffect(() => {
+    if (lookups.containers && lookups.containers.length > 0) {
+      setContainerMasterList(lookups.containers);
+    }
+    if (lookups.itemGroups && lookups.itemGroups.length > 0) {
+      setItemGroupList(lookups.itemGroups);
+    }
+    if (isOpen && token) {
+      fetch('/api/masters/lookups', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      })
+        .then(r => r.json())
+        .then(d => {
+          if (d.success) {
+            if (d.data?.containers?.length > 0) setContainerMasterList(d.data.containers);
+            if (d.data?.itemGroups?.length > 0) setItemGroupList(d.data.itemGroups);
+          }
+        })
+        .catch(err => console.error('Failed to load container master / item groups:', err));
+    }
+  }, [lookups, isOpen, token]);
+
+  const defaultContainerType = containerMasterList?.[0]?.container_type || '20ft Standard Dry (20DV)';
+  const defaultItemGroup = itemGroupList?.[0]?.group_name || 'Grains & Pulses';
+
+  // Dynamic Child Containers Table
   const [containers, setContainers] = useState([
     {
       container_no: '',
-      container_type: lookups.containers?.[0]?.container_type || '20ft Standard Dry (20DV)',
+      item_group: defaultItemGroup,
+      container_type: defaultContainerType,
       container_qty: 1000,
       container_net_wt: 25000,
       container_gross_wt: 25250
@@ -48,32 +89,140 @@ export default function BillOfLadingFormModal({
   ]);
 
   const [submitting, setSubmitting] = useState(false);
+  const [parsingPdf, setParsingPdf] = useState(false);
+  const [pdfFileInfo, setPdfFileInfo] = useState(null);
+  const [isDragOver, setIsDragOver] = useState(false);
+  const [isLOAModalOpen, setIsLOAModalOpen] = useState(false);
 
+  // Initialize or reset form on open / record change
   useEffect(() => {
-    if (isOpen) {
-      // Auto select first options if empty
-      if (lookups.shippingLines?.length && !shippingLine) {
-        setShippingLine(lookups.shippingLines[0].shipping_line_name);
+    if (!isOpen) return;
+
+    if (editingRecord) {
+      setBlNo(editingRecord.bl_no || '');
+      setBlDate(editingRecord.bl_date || new Date().toISOString().slice(0, 10));
+      setShippingLine(editingRecord.shipping_line_name || '');
+      setShipper(editingRecord.shipper || '');
+      setConsignee(editingRecord.consignee || '');
+      setNotifyParty(editingRecord.notify_party || '');
+      setLoadingPort(editingRecord.loading_port || '');
+      setLoadingCountry(editingRecord.loading_country || '');
+      setDischargePort(editingRecord.discharge_port || '');
+      setVesselNo(editingRecord.vessel_no || '');
+      setVoyageNo(editingRecord.voyage_no || '');
+      setStatus(editingRecord.status || 'Confirmed');
+      setPdfFileInfo(null);
+
+      if (editingRecord.containers && editingRecord.containers.length > 0) {
+        setContainers(editingRecord.containers.map(c => ({
+          container_no: c.container_no || '',
+          item_group: c.item_group || defaultItemGroup,
+          container_type: c.container_type || defaultContainerType,
+          container_qty: c.container_qty || 1000,
+          container_net_wt: c.container_net_wt || 25000,
+          container_gross_wt: c.container_gross_wt || 25250
+        })));
       }
-      if (lookups.ledgers?.length && !shipper) {
-        setShipper(lookups.ledgers[0].name);
-      }
-      if (lookups.ledgers?.length > 1 && !consignee) {
-        setConsignee(lookups.ledgers[1].name);
-      }
-      if (lookups.portCountries?.length && !loadingPort) {
-        setLoadingPort(lookups.portCountries[0].port_name);
-        setLoadingCountry(lookups.portCountries[0].country);
-      }
-      if (lookups.portCountries?.length > 2 && !dischargePort) {
-        setDischargePort(lookups.portCountries[2].port_name);
+    } else {
+      // Default Initial States for Add New
+      setBlNo('');
+      setBlDate(new Date().toISOString().slice(0, 10));
+      setShippingLine(lookups.shippingLines?.[0]?.shipping_line_name || 'Mediterranean Shipping Company (MSC)');
+      setShipper(lookups.ledgers?.[0]?.name || '');
+      setConsignee(lookups.ledgers?.find(l => l.group_name === 'Consignee / Buyer')?.name || lookups.ledgers?.[1]?.name || '');
+      setNotifyParty('');
+      setLoadingPort(lookups.portCountries?.[0]?.port_name || 'Port of Mundra');
+      setLoadingCountry(lookups.portCountries?.[0]?.country || 'India');
+      setDischargePort(lookups.portCountries?.[2]?.port_name || 'Port of Mombasa');
+      setVesselNo('');
+      setVoyageNo('');
+      setStatus('Confirmed');
+      setPdfFileInfo(null);
+      setContainers([
+        {
+          container_no: '',
+          item_group: defaultItemGroup,
+          container_type: defaultContainerType,
+          container_qty: 1000,
+          container_net_wt: 25000,
+          container_gross_wt: 25250
+        }
+      ]);
+
+      // If user opened via "Import PDF" button, prompt the file picker immediately
+      if (autoPromptPdf) {
+        setTimeout(() => {
+          pdfInputRef.current?.click();
+        }, 150);
       }
     }
-  }, [isOpen, lookups]);
+  }, [isOpen, editingRecord, autoPromptPdf, defaultContainerType, defaultItemGroup]);
 
   if (!isOpen) return null;
 
-  // Handle Port Selection & Auto-fill country
+  // Handle PDF / JPG / PNG Document Parsing
+  const processPdfFile = async (file) => {
+    if (!file) return;
+    const isValidType = file.type === 'application/pdf' || 
+                        file.type.startsWith('image/') || 
+                        /\.(pdf|jpe?g|png|webp|bmp|tiff?)$/i.test(file.name);
+
+    if (!isValidType) {
+      addToast('Please select a valid PDF or JPG/PNG image file.', 'error');
+      return;
+    }
+
+    try {
+      setParsingPdf(true);
+      const data = new FormData();
+      data.append('file', file);
+
+      const res = await fetch('/api/masters/bl/parse-pdf', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` },
+        body: data
+      });
+
+      const json = await res.json();
+      if (res.ok && json.success && json.data) {
+        const d = json.data;
+        if (d.bl_no) setBlNo(d.bl_no);
+        if (d.bl_date) setBlDate(d.bl_date);
+        if (d.shipping_line_name) setShippingLine(d.shipping_line_name);
+        if (d.shipper) setShipper(d.shipper);
+        if (d.consignee) setConsignee(d.consignee);
+        if (d.notify_party) setNotifyParty(d.notify_party);
+        if (d.loading_port) setLoadingPort(d.loading_port);
+        if (d.loading_country) setLoadingCountry(d.loading_country);
+        if (d.discharge_port) setDischargePort(d.discharge_port);
+        if (d.vessel_no) setVesselNo(d.vessel_no);
+        if (d.voyage_no) setVoyageNo(d.voyage_no);
+        if (d.containers && d.containers.length > 0) {
+          setContainers(d.containers.map(c => ({
+            container_no: c.container_no || '',
+            container_type: c.container_type || '20ft Standard Dry (20DV)',
+            container_qty: c.container_qty || 1000,
+            container_net_wt: c.container_net_wt || 25000,
+            container_gross_wt: c.container_gross_wt || 25250
+          })));
+        }
+        setPdfFileInfo({
+          name: file.name,
+          size: (file.size / 1024).toFixed(1) + ' KB',
+          containerCount: (d.containers || []).length
+        });
+        addToast(`B/L ${d.bl_no || 'Data'} auto-filled from ${file.name}!`, 'success');
+      } else {
+        addToast(json.message || 'Failed to extract data from document.', 'error');
+      }
+    } catch (err) {
+      addToast(err.message || 'Error processing document.', 'error');
+    } finally {
+      setParsingPdf(false);
+      if (pdfInputRef.current) pdfInputRef.current.value = '';
+    }
+  };
+
   const handleLoadingPortChange = (portName) => {
     setLoadingPort(portName);
     const matched = (lookups.portCountries || []).find(p => p.port_name === portName);
@@ -82,13 +231,13 @@ export default function BillOfLadingFormModal({
     }
   };
 
-  // Container Row Handlers
   const handleAddContainerRow = () => {
     setContainers(prev => [
       ...prev,
       {
         container_no: '',
-        container_type: lookups.containers?.[0]?.container_type || '20ft Standard Dry (20DV)',
+        item_group: defaultItemGroup,
+        container_type: defaultContainerType,
         container_qty: 1000,
         container_net_wt: 25000,
         container_gross_wt: 25250
@@ -112,7 +261,7 @@ export default function BillOfLadingFormModal({
     });
   };
 
-  // Summary Totals Calculation
+  // Summary Totals
   const totalContainers = containers.length;
   const totalQty = containers.reduce((sum, c) => sum + (Number(c.container_qty) || 0), 0);
   const totalNetWt = containers.reduce((sum, c) => sum + (Number(c.container_net_wt) || 0), 0);
@@ -150,8 +299,12 @@ export default function BillOfLadingFormModal({
         containers
       };
 
-      const res = await fetch('/api/masters/bl', {
-        method: 'POST',
+      const isEditing = !!editingRecord;
+      const url = isEditing ? `/api/masters/bl/${editingRecord.id}` : '/api/masters/bl';
+      const method = isEditing ? 'PUT' : 'POST';
+
+      const res = await fetch(url, {
+        method,
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
@@ -161,14 +314,19 @@ export default function BillOfLadingFormModal({
 
       const data = await res.json();
       if (res.ok && data.success) {
-        addToast(`Bill of Lading ${blNo} with ${containers.length} containers created!`, 'success');
+        addToast(
+          isEditing 
+            ? `Bill of Lading ${blNo} updated successfully!` 
+            : `Bill of Lading ${blNo} with ${containers.length} containers saved successfully!`, 
+          'success'
+        );
         if (onSaveSuccess) onSaveSuccess();
         onClose();
       } else {
-        addToast(data.message || 'Failed to create Bill of Lading', 'error');
+        addToast(data.message || (isEditing ? 'Failed to update Bill of Lading' : 'Failed to save Bill of Lading'), 'error');
       }
     } catch (err) {
-      addToast(err.message || 'Error creating BL', 'error');
+      addToast(err.message || 'Error saving Bill of Lading', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -189,351 +347,480 @@ export default function BillOfLadingFormModal({
     }}>
       <div className="glass-panel animate-fade-in" style={{
         width: '100%',
-        maxWidth: '920px',
-        maxHeight: '92vh',
+        maxWidth: '960px',
+        maxHeight: '94vh',
         borderRadius: 'var(--radius-lg)',
-        padding: '30px',
+        padding: '24px',
         display: 'flex',
         flexDirection: 'column',
-        gap: '20px',
+        gap: '16px',
         overflowY: 'auto',
+        background: '#ffffff',
+        boxShadow: 'var(--shadow-lg)'
       }}>
         {/* Modal Header */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '14px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div style={{
-              width: '44px',
-              height: '44px',
-              borderRadius: '12px',
-              background: 'var(--accent-cyan-gradient)',
+              width: '42px',
+              height: '42px',
+              borderRadius: '10px',
+              background: 'var(--accent-primary)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#fff'
+              color: '#fff',
+              boxShadow: '0 2px 6px rgba(37, 99, 235, 0.25)',
             }}>
-              <Ship size={22} />
+              {editingRecord ? <Edit size={20} /> : <Ship size={20} />}
             </div>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <h3 style={{ fontSize: '1.3rem', fontWeight: 800 }}>New Bill of Lading (B/L)</h3>
-                <span className="badge badge-purple">Table 8 &amp; 8.1</span>
+                <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                  {editingRecord ? `Edit Bill of Lading: ${editingRecord.bl_no}` : 'Bill of Lading Entry / Document Import'}
+                </h3>
               </div>
-              <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                Create export/import freight consignment with container breakdown
+              <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                Fill manually or drag &amp; drop a carrier PDF or JPG/PNG image scan (MSC, Maersk, CMA CGM) to auto-fill
               </p>
             </div>
           </div>
 
-          <button onClick={onClose} className="btn-ghost" style={{ padding: '6px' }}>
-            <X size={20} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <input
+              type="file"
+              ref={pdfInputRef}
+              onChange={(e) => processPdfFile(e.target.files?.[0])}
+              accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+              style={{ display: 'none' }}
+            />
+
+            <button onClick={onClose} className="btn-ghost" style={{ padding: '6px' }}>
+              <X size={18} />
+            </button>
+          </div>
+        </div>
+
+        {/* UNIFIED PDF & IMAGE IMPORT / AUTO-FILL DROPZONE BANNER */}
+        <div
+          onDragOver={(e) => { e.preventDefault(); setIsDragOver(true); }}
+          onDragLeave={() => setIsDragOver(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setIsDragOver(false);
+            const file = e.dataTransfer.files?.[0];
+            if (file) processPdfFile(file);
+          }}
+          onClick={() => pdfInputRef.current?.click()}
+          style={{
+            border: isDragOver ? '2px dashed #2563eb' : (pdfFileInfo ? '1px solid #bbf7d0' : '1.5px dashed #cbd5e1'),
+            borderRadius: 'var(--radius-md)',
+            padding: pdfFileInfo ? '10px 14px' : '14px 18px',
+            background: isDragOver ? '#eff6ff' : (pdfFileInfo ? '#f0fdf4' : '#f8fafc'),
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            transition: 'all 0.15s ease'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div style={{
+              width: '36px',
+              height: '36px',
+              borderRadius: '8px',
+              background: pdfFileInfo ? '#dcfce7' : '#eff6ff',
+              color: pdfFileInfo ? '#16a34a' : '#2563eb',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0
+            }}>
+              {parsingPdf ? (
+                <RefreshCw size={18} className="animate-spin" />
+              ) : pdfFileInfo ? (
+                <CheckCircle2 size={18} />
+              ) : (
+                <UploadCloud size={18} />
+              )}
+            </div>
+
+            <div>
+              {parsingPdf ? (
+                <p style={{ fontSize: '0.82rem', fontWeight: 700, color: '#2563eb' }}>
+                  Scanning and extracting Bill of Lading data from PDF / Image (OCR)...
+                </p>
+              ) : pdfFileInfo ? (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <p style={{ fontSize: '0.82rem', fontWeight: 700, color: '#166534' }}>
+                    Auto-Filled from: {pdfFileInfo.name} ({pdfFileInfo.size})
+                  </p>
+                  <span className="badge badge-green" style={{ fontSize: '0.7rem' }}>
+                    {pdfFileInfo.containerCount} Containers Extracted
+                  </span>
+                </div>
+              ) : (
+                <>
+                  <p style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '2px' }}>
+                    ⚡ Auto-Fill from PDF / JPG: <span style={{ fontWeight: 400, color: 'var(--text-secondary)' }}>Click to browse or Drag &amp; Drop B/L PDF or JPG image scan</span>
+                  </p>
+                  <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                    Supports carrier PDF documents (.pdf) and scanned images (.jpg, .jpeg, .png, .webp)
+                  </p>
+                </>
+              )}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="btn-secondary"
+            style={{
+              padding: '4px 10px',
+              fontSize: '0.75rem',
+              color: '#2563eb',
+              borderColor: '#bfdbfe',
+              background: '#ffffff',
+              flexShrink: 0
+            }}
+            onClick={(e) => {
+              e.stopPropagation();
+              pdfInputRef.current?.click();
+            }}
+          >
+            {pdfFileInfo ? 'Upload Different File' : 'Browse PDF / JPG'}
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        {/* MAIN EDITABLE FORM */}
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {/* SECTION 1: HEADER DETAILS */}
           <div style={{
-            background: 'var(--bg-elevated)',
+            background: '#f8fafc',
             border: '1px solid var(--border-subtle)',
             borderRadius: 'var(--radius-md)',
-            padding: '18px',
+            padding: '16px',
             display: 'flex',
             flexDirection: 'column',
-            gap: '14px',
+            gap: '12px',
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '8px' }}>
-              <FileText size={16} color="#60a5fa" />
-              <span style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-primary)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '6px' }}>
+              <Ship size={15} color="#2563eb" />
+              <span style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--text-primary)' }}>
                 B/L Document Header Information
               </span>
             </div>
 
             {/* Row 1: BL No, BL Date, Shipping Line */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1.5fr', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1.5fr', gap: '10px' }}>
               <div className="input-group" style={{ marginBottom: 0 }}>
-                <label className="input-label">BL Number *</label>
+                <label className="input-label" style={{ fontSize: '0.75rem' }}>B/L Number *</label>
                 <input
                   type="text"
                   className="input-field"
                   placeholder="e.g. MSCU94820194"
                   value={blNo}
                   onChange={(e) => setBlNo(e.target.value)}
+                  style={{ padding: '6px 10px', fontSize: '0.82rem', fontFamily: 'var(--font-mono)', fontWeight: 700 }}
                   required
                 />
               </div>
 
               <div className="input-group" style={{ marginBottom: 0 }}>
-                <label className="input-label">BL Date *</label>
+                <label className="input-label" style={{ fontSize: '0.75rem' }}>B/L Date *</label>
                 <input
                   type="date"
                   className="input-field"
                   value={blDate}
                   onChange={(e) => setBlDate(e.target.value)}
+                  style={{ padding: '6px 10px', fontSize: '0.82rem' }}
                   required
                 />
               </div>
 
               <div className="input-group" style={{ marginBottom: 0 }}>
-                <label className="input-label">Shipping Line *</label>
-                <select
-                  className="input-field"
+                <label className="input-label" style={{ fontSize: '0.75rem' }}>Shipping Line Carrier *</label>
+                <SearchableSelect
                   value={shippingLine}
-                  onChange={(e) => setShippingLine(e.target.value)}
+                  onChange={setShippingLine}
+                  options={(lookups.shippingLines || []).map(s => ({
+                    value: s.shipping_line_name,
+                    label: s.shipping_line_name
+                  }))}
+                  placeholder="-- Type or Select Shipping Line --"
+                  inputStyle={{ padding: '6px 10px', fontSize: '0.82rem' }}
                   required
-                >
-                  <option value="">-- Select Shipping Line --</option>
-                  {(lookups.shippingLines || []).map(s => (
-                    <option key={s.id} value={s.shipping_line_name}>{s.shipping_line_name}</option>
-                  ))}
-                </select>
+                />
               </div>
             </div>
 
             {/* Row 2: Shipper, Consignee, Notify Party */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
               <div className="input-group" style={{ marginBottom: 0 }}>
-                <label className="input-label">Shipper *</label>
-                <select
-                  className="input-field"
+                <label className="input-label" style={{ fontSize: '0.75rem' }}>Shipper / Exporter *</label>
+                <SearchableSelect
                   value={shipper}
-                  onChange={(e) => setShipper(e.target.value)}
+                  onChange={setShipper}
+                  options={(lookups.ledgers || []).map(l => ({
+                    value: l.name,
+                    label: l.name,
+                    sublabel: l.country ? `${l.country} • ${l.group_name || ''}` : l.group_name
+                  }))}
+                  placeholder="-- Type or Select Shipper --"
+                  inputStyle={{ padding: '6px 10px', fontSize: '0.82rem' }}
                   required
-                >
-                  <option value="">-- Select Shipper --</option>
-                  {(lookups.ledgers || []).map(l => (
-                    <option key={l.id} value={l.name}>{l.name} ({l.country})</option>
-                  ))}
-                </select>
+                />
               </div>
 
               <div className="input-group" style={{ marginBottom: 0 }}>
-                <label className="input-label">Consignee *</label>
-                <select
-                  className="input-field"
+                <label className="input-label" style={{ fontSize: '0.75rem' }}>Consignee / Buyer *</label>
+                <SearchableSelect
                   value={consignee}
-                  onChange={(e) => setConsignee(e.target.value)}
+                  onChange={setConsignee}
+                  options={(lookups.ledgers || []).map(l => ({
+                    value: l.name,
+                    label: l.name,
+                    sublabel: l.country ? `${l.country} • ${l.group_name || ''}` : l.group_name
+                  }))}
+                  placeholder="-- Type or Select Consignee --"
+                  inputStyle={{ padding: '6px 10px', fontSize: '0.82rem' }}
                   required
-                >
-                  <option value="">-- Select Consignee --</option>
-                  {(lookups.ledgers || []).map(l => (
-                    <option key={l.id} value={l.name}>{l.name} ({l.country})</option>
-                  ))}
-                </select>
+                />
               </div>
 
               <div className="input-group" style={{ marginBottom: 0 }}>
-                <label className="input-label">Notify Party</label>
-                <select
-                  className="input-field"
+                <label className="input-label" style={{ fontSize: '0.75rem' }}>Notify Party</label>
+                <SearchableSelect
                   value={notifyParty}
-                  onChange={(e) => setNotifyParty(e.target.value)}
-                >
-                  <option value="">-- Same as Consignee or Select --</option>
-                  {(lookups.ledgers || []).map(l => (
-                    <option key={l.id} value={l.name}>{l.name}</option>
-                  ))}
-                </select>
+                  onChange={setNotifyParty}
+                  options={[
+                    { value: 'SAME AS CONSIGNEE', label: 'SAME AS CONSIGNEE', sublabel: 'Default' },
+                    ...(lookups.ledgers || []).map(l => ({
+                      value: l.name,
+                      label: l.name,
+                      sublabel: l.country || ''
+                    }))
+                  ]}
+                  placeholder="-- Type or Select Notify Party --"
+                  inputStyle={{ padding: '6px 10px', fontSize: '0.82rem' }}
+                />
               </div>
             </div>
 
             {/* Row 3: Loading Port, Loading Country, Discharge Port */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1.2fr', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1.2fr', gap: '10px' }}>
               <div className="input-group" style={{ marginBottom: 0 }}>
-                <label className="input-label">Loading Port *</label>
-                <select
-                  className="input-field"
+                <label className="input-label" style={{ fontSize: '0.75rem' }}>Port of Loading *</label>
+                <SearchableSelect
                   value={loadingPort}
-                  onChange={(e) => handleLoadingPortChange(e.target.value)}
+                  onChange={handleLoadingPortChange}
+                  options={(lookups.portCountries || []).map(p => ({
+                    value: p.port_name,
+                    label: p.port_name,
+                    country: p.country,
+                    rightText: p.country
+                  }))}
+                  placeholder="-- Type or Select Port of Loading --"
+                  inputStyle={{ padding: '6px 10px', fontSize: '0.82rem' }}
                   required
-                >
-                  <option value="">-- Select Loading Port --</option>
-                  {(lookups.portCountries || []).map(p => (
-                    <option key={p.id} value={p.port_name}>{p.port_name} ({p.country})</option>
-                  ))}
-                </select>
+                />
               </div>
 
               <div className="input-group" style={{ marginBottom: 0 }}>
-                <label className="input-label">Loading Country</label>
+                <label className="input-label" style={{ fontSize: '0.75rem' }}>Loading Country</label>
                 <input
                   type="text"
                   className="input-field"
                   value={loadingCountry}
                   onChange={(e) => setLoadingCountry(e.target.value)}
-                  placeholder="Auto-filled"
+                  placeholder="Auto-filled from port"
+                  style={{ padding: '6px 10px', fontSize: '0.82rem' }}
                 />
               </div>
 
               <div className="input-group" style={{ marginBottom: 0 }}>
-                <label className="input-label">Discharge Port *</label>
-                <select
-                  className="input-field"
+                <label className="input-label" style={{ fontSize: '0.75rem' }}>Port of Discharge *</label>
+                <SearchableSelect
                   value={dischargePort}
-                  onChange={(e) => setDischargePort(e.target.value)}
+                  onChange={setDischargePort}
+                  options={(lookups.portCountries || []).map(p => ({
+                    value: p.port_name,
+                    label: p.port_name,
+                    country: p.country,
+                    rightText: p.country
+                  }))}
+                  placeholder="-- Type or Select Discharge Port --"
+                  inputStyle={{ padding: '6px 10px', fontSize: '0.82rem' }}
                   required
-                >
-                  <option value="">-- Select Discharge Port --</option>
-                  {(lookups.portCountries || []).map(p => (
-                    <option key={p.id} value={p.port_name}>{p.port_name} ({p.country})</option>
-                  ))}
-                </select>
+                />
               </div>
             </div>
 
             {/* Row 4: Vessel No, Voyage No, Status */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr', gap: '10px' }}>
               <div className="input-group" style={{ marginBottom: 0 }}>
-                <label className="input-label">Vessel Name / No</label>
+                <label className="input-label" style={{ fontSize: '0.75rem' }}>Vessel Name / No</label>
                 <input
                   type="text"
                   className="input-field"
                   placeholder="e.g. MSC ALTAIR"
                   value={vesselNo}
                   onChange={(e) => setVesselNo(e.target.value)}
+                  style={{ padding: '6px 10px', fontSize: '0.82rem' }}
                 />
               </div>
 
               <div className="input-group" style={{ marginBottom: 0 }}>
-                <label className="input-label">Voyage No</label>
+                <label className="input-label" style={{ fontSize: '0.75rem' }}>Voyage No</label>
                 <input
                   type="text"
                   className="input-field"
                   placeholder="e.g. 2401E"
                   value={voyageNo}
                   onChange={(e) => setVoyageNo(e.target.value)}
+                  style={{ padding: '6px 10px', fontSize: '0.82rem' }}
                 />
               </div>
 
               <div className="input-group" style={{ marginBottom: 0 }}>
-                <label className="input-label">Status</label>
-                <select
-                  className="input-field"
+                <label className="input-label" style={{ fontSize: '0.75rem' }}>Status</label>
+                <SearchableSelect
                   value={status}
-                  onChange={(e) => setStatus(e.target.value)}
-                >
-                  <option value="Draft">Draft</option>
-                  <option value="Confirmed">Confirmed</option>
-                  <option value="Shipped">Shipped</option>
-                  <option value="Delivered">Delivered</option>
-                </select>
+                  onChange={setStatus}
+                  options={[
+                    { value: 'Confirmed', label: 'Confirmed' },
+                    { value: 'Shipped', label: 'Shipped' },
+                    { value: 'In Transit', label: 'In Transit' },
+                    { value: 'Customs Clearance', label: 'Customs Clearance' },
+                    { value: 'Delivered', label: 'Delivered' },
+                    { value: 'Draft', label: 'Draft' }
+                  ]}
+                  placeholder="-- Select Status --"
+                  inputStyle={{ padding: '6px 10px', fontSize: '0.82rem' }}
+                />
               </div>
             </div>
           </div>
 
           {/* SECTION 2: SUB-TABLE 8.1 CONTAINER DETAILS */}
-          <div style={{
-            background: 'var(--bg-elevated)',
-            border: '1px solid var(--border-subtle)',
-            borderRadius: 'var(--radius-md)',
-            padding: '18px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '14px',
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '8px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Box size={16} color="#c084fc" />
-                <span style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-primary)' }}>
-                  Table 8.1: Container Breakdown ({containers.length})
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Box size={15} color="#d97706" />
+                <span style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--text-primary)' }}>
+                  Container Breakdown ({containers.length} Units)
                 </span>
               </div>
 
               <button
                 type="button"
                 onClick={handleAddContainerRow}
-                className="btn-primary"
+                className="btn-secondary"
                 style={{ padding: '4px 10px', fontSize: '0.75rem' }}
               >
                 <Plus size={13} /> Add Container Row
               </button>
             </div>
 
-            {/* Containers Dynamic Grid */}
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
+            {/* Containers Dynamic Spreadsheet Grid */}
+            <div style={{ overflowX: 'auto', border: '1px solid #cbd5e1', borderRadius: 'var(--radius-sm)' }}>
+              <table className="excel-grid" style={{ width: '100%', fontSize: '0.78rem' }}>
                 <thead>
-                  <tr style={{ color: 'var(--text-muted)', borderBottom: '1px solid var(--border-subtle)', textAlign: 'left' }}>
-                    <th style={{ padding: '8px 10px', width: '22%' }}>Container No *</th>
-                    <th style={{ padding: '8px 10px', width: '26%' }}>Container Type</th>
-                    <th style={{ padding: '8px 10px', width: '16%' }}>Qty (Pkgs)</th>
-                    <th style={{ padding: '8px 10px', width: '16%' }}>Net Wt (KGS)</th>
-                    <th style={{ padding: '8px 10px', width: '16%' }}>Gross Wt (KGS)</th>
-                    <th style={{ padding: '8px 10px', width: '4%' }}></th>
+                  <tr>
+                    <th style={{ width: '30px', textAlign: 'center' }}>#</th>
+                    <th style={{ width: '20%' }}>Container Number *</th>
+                    <th style={{ width: '20%' }}>Item Group</th>
+                    <th style={{ width: '20%' }}>ISO Container Type</th>
+                    <th style={{ width: '12%' }}>Qty (Pkgs)</th>
+                    <th style={{ width: '13%' }}>Net Wt (KGS)</th>
+                    <th style={{ width: '13%' }}>Gross Wt (KGS)</th>
+                    <th style={{ width: '35px', textAlign: 'center' }}></th>
                   </tr>
                 </thead>
                 <tbody>
                   {containers.map((cont, index) => (
-                    <tr key={index} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
-                      <td style={{ padding: '6px 8px' }}>
+                    <tr key={index}>
+                      <td style={{ textAlign: 'center', color: 'var(--text-muted)' }}>{index + 1}</td>
+                      <td>
                         <input
                           type="text"
                           className="input-field"
                           placeholder="e.g. MSCU7821430"
                           value={cont.container_no}
                           onChange={(e) => handleContainerChange(index, 'container_no', e.target.value)}
-                          style={{ padding: '6px 10px', fontSize: '0.8rem' }}
+                          style={{ padding: '4px 8px', fontSize: '0.78rem', fontFamily: 'var(--font-mono)', fontWeight: 700 }}
                           required
                         />
                       </td>
 
-                      <td style={{ padding: '6px 8px' }}>
-                        <select
-                          className="input-field"
-                          value={cont.container_type}
-                          onChange={(e) => handleContainerChange(index, 'container_type', e.target.value)}
-                          style={{ padding: '6px 10px', fontSize: '0.8rem' }}
-                        >
-                          {(lookups.containers || []).map(c => (
-                            <option key={c.id} value={c.container_type}>{c.container_type}</option>
-                          ))}
-                        </select>
+                      <td>
+                        <SearchableSelect
+                          value={cont.item_group || ''}
+                          onChange={(val) => handleContainerChange(index, 'item_group', val)}
+                          options={(itemGroupList && itemGroupList.length > 0 ? itemGroupList : (lookups.itemGroups || [])).map(g => ({
+                            value: g.group_name || g,
+                            label: g.group_name || g
+                          }))}
+                          placeholder="-- Select Item Group --"
+                          inputStyle={{ padding: '4px 8px', fontSize: '0.78rem' }}
+                        />
                       </td>
 
-                      <td style={{ padding: '6px 8px' }}>
+                      <td>
+                        <SearchableSelect
+                          value={cont.container_type}
+                          onChange={(val) => handleContainerChange(index, 'container_type', val)}
+                          options={(containerMasterList && containerMasterList.length > 0 ? containerMasterList : (lookups.containers || [])).map(c => ({
+                            value: c.container_type || c,
+                            label: c.container_type || c
+                          }))}
+                          placeholder="-- Type or Select Type --"
+                          inputStyle={{ padding: '4px 8px', fontSize: '0.78rem' }}
+                        />
+                      </td>
+
+                      <td>
                         <input
                           type="number"
-                          className="input-field"
+                          className="input-field no-spinner"
                           value={cont.container_qty}
                           onChange={(e) => handleContainerChange(index, 'container_qty', parseInt(e.target.value) || 0)}
-                          style={{ padding: '6px 10px', fontSize: '0.8rem' }}
+                          style={{ padding: '4px 8px', fontSize: '0.78rem', textAlign: 'right', MozAppearance: 'textfield', WebkitAppearance: 'none' }}
                         />
                       </td>
 
-                      <td style={{ padding: '6px 8px' }}>
+                      <td>
                         <input
                           type="number"
                           step="0.01"
-                          className="input-field"
+                          className="input-field no-spinner"
                           value={cont.container_net_wt}
                           onChange={(e) => handleContainerChange(index, 'container_net_wt', parseFloat(e.target.value) || 0)}
-                          style={{ padding: '6px 10px', fontSize: '0.8rem' }}
+                          style={{ padding: '4px 8px', fontSize: '0.78rem', textAlign: 'right', MozAppearance: 'textfield', WebkitAppearance: 'none' }}
                         />
                       </td>
 
-                      <td style={{ padding: '6px 8px' }}>
+                      <td>
                         <input
                           type="number"
                           step="0.01"
-                          className="input-field"
+                          className="input-field no-spinner"
                           value={cont.container_gross_wt}
                           onChange={(e) => handleContainerChange(index, 'container_gross_wt', parseFloat(e.target.value) || 0)}
-                          style={{ padding: '6px 10px', fontSize: '0.8rem' }}
+                          style={{ padding: '4px 8px', fontSize: '0.78rem', textAlign: 'right', MozAppearance: 'textfield', WebkitAppearance: 'none' }}
                         />
                       </td>
 
-                      <td style={{ padding: '6px 8px', textAlign: 'center' }}>
+                      <td style={{ textAlign: 'center' }}>
                         <button
                           type="button"
                           onClick={() => handleRemoveContainerRow(index)}
-                          style={{
-                            background: 'transparent',
-                            border: 'none',
-                            color: 'var(--badge-rose-text)',
-                            cursor: 'pointer',
-                            padding: '4px'
-                          }}
+                          className="btn-ghost"
+                          style={{ padding: '2px 4px', color: '#fb7185' }}
                           title="Remove row"
                         >
-                          <Trash2 size={15} />
+                          <Trash2 size={13} />
                         </button>
                       </td>
                     </tr>
@@ -542,43 +829,82 @@ export default function BillOfLadingFormModal({
               </table>
             </div>
 
-            {/* Calculated Totals Summary Pill */}
+            {/* Totals Summary Footer */}
             <div style={{
               display: 'flex',
-              flexWrap: 'wrap',
               alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: '10px 14px',
-              background: 'rgba(99, 102, 241, 0.08)',
-              border: '1px solid rgba(99, 102, 241, 0.2)',
+              justifyContent: 'flex-end',
+              gap: '16px',
+              padding: '6px 12px',
+              background: '#f8fafc',
+              border: '1px solid var(--border-subtle)',
               borderRadius: 'var(--radius-sm)',
-              fontSize: '0.8rem',
-              gap: '12px'
+              fontSize: '0.78rem',
+              color: 'var(--text-secondary)'
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 600 }}>
-                <Calculator size={15} color="#818cf8" />
-                <span>Auto-Calculated Totals:</span>
-              </div>
-
-              <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
-                <span>Containers: <strong style={{ color: 'var(--text-primary)' }}>{totalContainers}</strong></span>
-                <span>Total Pkgs: <strong style={{ color: 'var(--text-primary)' }}>{totalQty.toLocaleString()}</strong></span>
-                <span>Total Net Wt: <strong style={{ color: '#34d399' }}>{totalNetWt.toLocaleString()} KGS</strong></span>
-                <span>Total Gross Wt: <strong style={{ color: '#60a5fa' }}>{totalGrossWt.toLocaleString()} KGS</strong></span>
-              </div>
+              <span>Containers: <strong style={{ color: 'var(--text-primary)' }}>{totalContainers}</strong></span>
+              <span>Total Pkgs: <strong style={{ color: 'var(--text-primary)' }}>{totalQty.toLocaleString()}</strong></span>
+              <span>Total Net Wt: <strong style={{ color: 'var(--text-primary)' }}>{totalNetWt.toLocaleString()} KGS</strong></span>
+              <span>Total Gross Wt: <strong style={{ color: 'var(--text-primary)' }}>{totalGrossWt.toLocaleString()} KGS</strong></span>
             </div>
           </div>
 
-          {/* Form Actions */}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '6px' }}>
-            <button type="button" onClick={onClose} className="btn-secondary">
-              Cancel
-            </button>
-            <button type="submit" disabled={submitting} className="btn-primary">
-              {submitting ? 'Creating B/L Record...' : 'Issue Bill of Lading & Containers'}
-            </button>
+          {/* Modal Actions */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '6px', borderTop: '1px solid var(--border-subtle)', paddingTop: '12px' }}>
+            <div>
+              {blNo && (
+                <button
+                  type="button"
+                  onClick={() => setIsLOAModalOpen(true)}
+                  className="btn-secondary"
+                  style={{
+                    padding: '7px 12px',
+                    fontSize: '0.82rem',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    background: '#eff6ff',
+                    color: '#1d4ed8',
+                    border: '1px solid #bfdbfe',
+                    fontWeight: 700
+                  }}
+                  title="Generate Letter of Authority on Consignee Letterhead"
+                >
+                  <FileCheck size={14} /> Letter of Authority (LOA)
+                </button>
+              )}
+            </div>
+
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <button type="button" onClick={onClose} className="btn-secondary" style={{ padding: '7px 14px', fontSize: '0.82rem' }}>
+                Cancel
+              </button>
+              <button type="submit" disabled={submitting} className="btn-primary" style={{ padding: '7px 16px', fontSize: '0.82rem' }}>
+                {submitting ? 'Saving...' : (editingRecord ? 'Update Bill of Lading' : 'Save Bill of Lading')}
+              </button>
+            </div>
           </div>
         </form>
+
+        <LetterOfAuthorityModal
+          isOpen={isLOAModalOpen}
+          onClose={() => setIsLOAModalOpen(false)}
+          blRecord={{
+            bl_no: blNo,
+            bl_date: blDate,
+            shipping_line_name: shippingLine,
+            shipper,
+            consignee,
+            notify_party: notifyParty,
+            loading_port: loadingPort,
+            loading_country: loadingCountry,
+            discharge_port: dischargePort,
+            vessel_no: vesselNo,
+            voyage_no: voyageNo,
+            containers
+          }}
+          lookups={lookups}
+        />
       </div>
     </div>
   );

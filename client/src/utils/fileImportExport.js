@@ -56,18 +56,29 @@ export const TABLE_TEMPLATES = {
       { brand_name: 'Royal Crown' }
     ]
   },
+  item_groups: {
+    title: 'Item Group',
+    headers: ['group_name', 'description'],
+    sample: [
+      { group_name: 'Grains & Pulses', description: 'Agricultural grains, basmati rice, wheat, pulses' },
+      { group_name: 'Spices & Condiments', description: 'Whole and ground spices, seeds, seasonings' },
+      { group_name: 'Oils & Oilseeds', description: 'Edible seed oils, castor oil, sesame seeds' }
+    ]
+  },
   item_masters: {
     title: 'Item Master',
-    headers: ['item_name', 'packing', 'brand_name', 'rate'],
+    headers: ['item_name', 'item_group', 'packing', 'brand_name', 'rate'],
     sample: [
       {
         item_name: '1121 Steam Basmati Rice',
+        item_group: 'Grains & Pulses',
         packing: '25 Kg Non-Woven Bags',
         brand_name: 'Lomisco Prime',
         rate: 1450
       },
       {
         item_name: 'Organic Sesame Seeds',
+        item_group: 'Oils & Oilseeds',
         packing: '50 Kg Bags',
         brand_name: 'Apex Global',
         rate: 2200

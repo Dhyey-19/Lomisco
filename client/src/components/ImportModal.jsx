@@ -142,11 +142,12 @@ export default function ImportModal({ isOpen, onClose, tableKey, onImportSuccess
               width: '42px',
               height: '42px',
               borderRadius: '12px',
-              background: 'var(--accent-gradient)',
+              background: 'var(--accent-primary)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#fff'
+              color: '#fff',
+              boxShadow: '0 2px 6px rgba(37, 99, 235, 0.25)',
             }}>
               <UploadCloud size={22} />
             </div>

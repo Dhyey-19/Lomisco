@@ -4,57 +4,66 @@
   --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 
-  /* Pure Light Theme Palette */
+  /* Professional Enterprise Light Palette */
   --bg-primary: #f8fafc;
   --bg-secondary: #ffffff;
   --bg-card: #ffffff;
-  --bg-card-hover: #f1f5f9;
+  --bg-card-hover: #f8fafc;
   --bg-elevated: #f1f5f9;
-  --bg-glass: rgba(255, 255, 255, 0.95);
+  --bg-glass: rgba(255, 255, 255, 0.96);
   --bg-input: #ffffff;
   
   --border-subtle: #e2e8f0;
-  --border-focus: #4f46e5;
+  --border-focus: #2563eb;
   --border-glass: #cbd5e1;
+  --border-strong: #94a3b8;
   
   --text-primary: #0f172a;
   --text-secondary: #475569;
-  --text-muted: #94a3b8;
+  --text-muted: #64748b;
   --text-inverse: #ffffff;
   
-  --accent-primary: #4f46e5;
-  --accent-primary-hover: #4338ca;
-  --accent-glow: rgba(79, 70, 229, 0.2);
+  /* Primary Brand: Sophisticated Modern Executive Blue */
+  --accent-primary: #2563eb;
+  --accent-primary-hover: #1d4ed8;
+  --accent-primary-active: #1e40af;
+  --accent-glow: rgba(37, 99, 235, 0.15);
+  --accent-surface: #eff6ff;
   
-  --accent-gradient: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #db2777 100%);
-  --accent-cyan-gradient: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
-  --accent-emerald-gradient: linear-gradient(135deg, #059669 0%, #10b981 100%);
-  --accent-amber-gradient: linear-gradient(135deg, #d97706 0%, #f59e0b 100%);
+  /* Professional Single-Tone Monochromatic Accents */
+  --accent-gradient: #2563eb;
+  --accent-cyan-gradient: #0284c7;
+  --accent-emerald-gradient: #059669;
+  --accent-amber-gradient: #d97706;
+  --accent-slate-gradient: #334155;
   
+  /* Refined, Crisp Enterprise Badges */
   --badge-emerald-bg: #ecfdf5;
   --badge-emerald-text: #047857;
   --badge-blue-bg: #eff6ff;
   --badge-blue-text: #1d4ed8;
-  --badge-purple-bg: #faf5ff;
-  --badge-purple-text: #7e22ce;
+  --badge-purple-bg: #f5f3ff;
+  --badge-purple-text: #5b21b6;
   --badge-amber-bg: #fffbeb;
   --badge-amber-text: #b45309;
-  --badge-rose-bg: #fff1f2;
-  --badge-rose-text: #be123c;
+  --badge-rose-bg: #fef2f2;
+  --badge-rose-text: #b91c1c;
+  --badge-slate-bg: #f1f5f9;
+  --badge-slate-text: #334155;
   
-  --shadow-sm: 0 1px 3px 0 rgba(15, 23, 42, 0.06);
-  --shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
-  --shadow-lg: 0 12px 24px -4px rgba(15, 23, 42, 0.12), 0 4px 8px -2px rgba(15, 23, 42, 0.06);
-  --shadow-glow: 0 0 24px rgba(79, 70, 229, 0.15);
+  --shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.06), 0 2px 4px -2px rgba(15, 23, 42, 0.03);
+  --shadow-lg: 0 12px 24px -4px rgba(15, 23, 42, 0.08), 0 4px 8px -2px rgba(15, 23, 42, 0.04);
+  --shadow-glow: 0 2px 8px rgba(37, 99, 235, 0.15);
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-full: 9999px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-full: 0px;
 
   --transition-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-normal: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-smooth: 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-normal: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-smooth: 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 * {
@@ -83,7 +92,7 @@ body {
 }
 ::-webkit-scrollbar-thumb {
   background: #cbd5e1;
-  border-radius: var(--radius-full);
+  border-radius: 0px;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
@@ -104,6 +113,7 @@ a {
 button, input, select, textarea {
   font-family: inherit;
   font-size: inherit;
+  border-radius: 0px !important;
 }
 
 /* Panels & Cards */
@@ -111,38 +121,40 @@ button, input, select, textarea {
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-sm);
+  border-radius: 0px !important;
 }
 
 .glass-dropdown {
   background: var(--bg-secondary);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-lg);
-  border-radius: var(--radius-md);
+  border-radius: 0px !important;
 }
 
-/* Buttons */
+/* Professional Buttons */
 .btn-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: var(--accent-gradient);
+  background: var(--accent-primary);
   color: #ffffff;
   font-weight: 600;
-  padding: 10px 18px;
-  border-radius: var(--radius-md);
-  border: none;
+  padding: 9px 18px;
+  border-radius: 0px !important;
+  border: 1px solid rgba(0, 0, 0, 0.05);
   cursor: pointer;
-  box-shadow: 0 4px 12px var(--accent-glow);
-  transition: all var(--transition-normal);
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05), 0 2px 4px 0 rgba(37, 99, 235, 0.2);
+  transition: all var(--transition-fast);
   white-space: nowrap;
 }
 .btn-primary:hover {
+  background: var(--accent-primary-hover);
+  box-shadow: 0 2px 6px 0 rgba(37, 99, 235, 0.3);
   transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
-  filter: brightness(1.05);
 }
 .btn-primary:active {
+  background: var(--accent-primary-active);
   transform: translateY(0);
 }
 
@@ -154,17 +166,18 @@ button, input, select, textarea {
   background: var(--bg-secondary);
   color: var(--text-primary);
   font-weight: 600;
-  padding: 9px 16px;
-  border-radius: var(--radius-md);
+  padding: 8px 16px;
+  border-radius: 0px !important;
   border: 1px solid var(--border-subtle);
   cursor: pointer;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
   transition: all var(--transition-fast);
   white-space: nowrap;
 }
 .btn-secondary:hover {
   background: var(--bg-elevated);
   border-color: #cbd5e1;
+  color: var(--text-primary);
 }
 
 .btn-ghost {
@@ -175,17 +188,17 @@ button, input, select, textarea {
   background: transparent;
   color: var(--text-secondary);
   padding: 8px 12px;
-  border-radius: var(--radius-sm);
+  border-radius: 0px !important;
   border: none;
   cursor: pointer;
   transition: all var(--transition-fast);
 }
 .btn-ghost:hover {
-  background: #f1f5f9;
+  background: var(--bg-elevated);
   color: var(--text-primary);
 }
 
-/* Form Inputs */
+/* Form Inputs - Strict Rectangle Corners */
 .input-group {
   display: flex;
   flex-direction: column;
@@ -201,6 +214,7 @@ button, input, select, textarea {
   position: relative;
   display: flex;
   align-items: center;
+  border-radius: 0px !important;
 }
 .input-icon-left {
   position: absolute;
@@ -226,12 +240,12 @@ button, input, select, textarea {
   width: 100%;
   background: var(--bg-input);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  border-radius: 0px !important;
   color: var(--text-primary);
   padding: 10px 14px;
   font-size: 0.9rem;
   outline: none;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
   transition: all var(--transition-fast);
 }
 .input-field.has-left-icon {
@@ -242,7 +256,7 @@ button, input, select, textarea {
 }
 .input-field:focus {
   border-color: var(--accent-primary);
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
   background: #ffffff;
 }
 .input-field::placeholder {
@@ -254,19 +268,70 @@ button, input, select, textarea {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 10px;
+  padding: 3px 8px;
   font-size: 0.75rem;
-  font-weight: 700;
-  border-radius: var(--radius-full);
+  font-weight: 600;
+  border-radius: 0px !important;
   letter-spacing: 0.01em;
 }
-.badge-emerald { background: var(--badge-emerald-bg); color: var(--badge-emerald-text); border: 1px solid rgba(5, 150, 105, 0.2); }
-.badge-blue { background: var(--badge-blue-bg); color: var(--badge-blue-text); border: 1px solid rgba(37, 99, 235, 0.2); }
-.badge-purple { background: var(--badge-purple-bg); color: var(--badge-purple-text); border: 1px solid rgba(126, 34, 206, 0.2); }
-.badge-amber { background: var(--badge-amber-bg); color: var(--badge-amber-text); border: 1px solid rgba(217, 119, 6, 0.2); }
-.badge-rose { background: var(--badge-rose-bg); color: var(--badge-rose-text); border: 1px solid rgba(225, 29, 72, 0.2); }
+.badge-emerald { background: var(--badge-emerald-bg); color: var(--badge-emerald-text); border: 1px solid #a7f3d0; }
+.badge-blue { background: var(--badge-blue-bg); color: var(--badge-blue-text); border: 1px solid #bfdbfe; }
+.badge-purple { background: var(--badge-purple-bg); color: var(--badge-purple-text); border: 1px solid #ddd6fe; }
+.badge-amber { background: var(--badge-amber-bg); color: var(--badge-amber-text); border: 1px solid #fde68a; }
+.badge-rose { background: var(--badge-rose-bg); color: var(--badge-rose-text); border: 1px solid #fecaca; }
+.badge-slate { background: var(--badge-slate-bg); color: var(--badge-slate-text); border: 1px solid #cbd5e1; }
 
-/* Auth Container for Clean Light Mode */
+/* Excel / Columnar Spreadsheet Grid Styling */
+.excel-grid {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid #cbd5e1;
+  font-size: 0.8rem;
+  text-align: left;
+  background: #ffffff;
+}
+
+.excel-grid th {
+  border-right: 1px solid #cbd5e1;
+  border-bottom: 1.5px solid #94a3b8;
+  background: #f1f5f9;
+  padding: 6px 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  user-select: none;
+  white-space: nowrap;
+}
+
+.excel-grid th:last-child {
+  border-right: none;
+}
+
+.excel-grid td {
+  border-right: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 6px 10px;
+  color: var(--text-primary);
+  vertical-align: middle;
+}
+
+.excel-grid td:last-child {
+  border-right: none;
+}
+
+.excel-grid tbody tr:hover {
+  background-color: #f1f5f9 !important;
+}
+
+.excel-grid tbody tr:nth-child(even) {
+  background-color: #fcfdfe;
+}
+
+.excel-grid tbody tr:nth-child(even):hover {
+  background-color: #f1f5f9 !important;
+}
+
+/* Professional Auth Container */
 .auth-page-container {
   min-height: 100vh;
   display: flex;
@@ -275,56 +340,26 @@ button, input, select, textarea {
   position: relative;
   overflow: hidden;
   padding: 20px;
-  background: radial-gradient(circle at 10% 20%, rgba(79, 70, 229, 0.08) 0%, transparent 40%),
-              radial-gradient(circle at 90% 80%, rgba(219, 39, 119, 0.06) 0%, transparent 40%),
-              #f8fafc;
-}
-
-.auth-bg-blob-1 {
-  position: absolute;
-  width: 450px;
-  height: 450px;
-  background: radial-gradient(circle, rgba(79, 70, 229, 0.12) 0%, rgba(124, 58, 237, 0) 70%);
-  top: -100px;
-  left: -100px;
-  border-radius: 50%;
-  filter: blur(60px);
-  pointer-events: none;
-  animation: floatSlow 12s ease-in-out infinite alternate;
-}
-
-.auth-bg-blob-2 {
-  position: absolute;
-  width: 500px;
-  height: 500px;
-  background: radial-gradient(circle, rgba(219, 39, 119, 0.08) 0%, rgba(37, 99, 235, 0) 70%);
-  bottom: -120px;
-  right: -120px;
-  border-radius: 50%;
-  filter: blur(70px);
-  pointer-events: none;
-  animation: floatSlow 15s ease-in-out infinite alternate-reverse;
-}
-
-@keyframes floatSlow {
-  0% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(25px, 30px) scale(1.06); }
-  100% { transform: translate(-15px, 15px) scale(0.96); }
+  background-color: #f8fafc;
+  background-image: 
+    radial-gradient(ellipse at top, rgba(37, 99, 235, 0.04) 0%, transparent 70%),
+    radial-gradient(#e2e8f0 1px, transparent 1px);
+  background-size: 100% 100%, 24px 24px;
 }
 
 /* Animations */
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
 .animate-fade-in {
-  animation: fadeIn 0.25s ease-out forwards;
+  animation: fadeIn 0.2s ease-out forwards;
 }
 
 @keyframes pulseGlow {
-  0%, 100% { opacity: 0.7; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.04); }
+  0%, 100% { opacity: 0.8; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.02); }
 }
 
 .pulse-glow {
@@ -371,3 +406,91 @@ button, input, select, textarea {
     font-size: 0.875rem;
   }
 }
+
+/* ==================================================================
+   REMOVE SPINNERS / UP-DOWN ARROWS FROM NUMBER INPUTS
+   ================================================================== */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button,
+.no-spinner::-webkit-outer-spin-button,
+.no-spinner::-webkit-inner-spin-button {
+  -webkit-appearance: none !important;
+  margin: 0 !important;
+}
+
+input[type="number"],
+.no-spinner {
+  -moz-appearance: textfield !important;
+  appearance: textfield !important;
+}
+
+/* ==================================================================
+   PRINT STYLES (A4 Letterhead & Letter of Authority Document Output)
+   ================================================================== */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 8mm 14mm 8mm 14mm;
+  }
+
+  html, body {
+    height: 100% !important;
+    overflow: hidden !important;
+    background: #ffffff !important;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  /* Make only the LOA print container visible */
+  .loa-print-document, 
+  .loa-print-document * {
+    visibility: visible !important;
+  }
+
+  .loa-print-document {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    border: none !important;
+    font-size: 9.5pt !important;
+    line-height: 1.34 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    page-break-after: avoid !important;
+    page-break-before: avoid !important;
+    break-after: avoid !important;
+    break-before: avoid !important;
+  }
+
+  /* Hide modal backdrop, sidebar, navbars, close buttons, toolbar in print */
+  .loa-no-print,
+  .modal-overlay,
+  .sidebar,
+  .navbar,
+  button,
+  .btn-primary,
+  .btn-secondary,
+  .btn-ghost,
+  .toast-container {
+    display: none !important;
+  }
+
+  /* Prevent page breaks inside authority letter blocks */
+  .loa-header-block,
+  .loa-subject-block,
+  .loa-body-block,
+  .loa-signature-block {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+}
+
